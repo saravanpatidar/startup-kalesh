@@ -2,12 +2,18 @@ import { useEffect } from 'react';
 import { useGame } from '../store/gameStore';
 import { clearInput, isMoveKey, pressKey, releaseKey } from '../game/player/input';
 import { startMusic, stopMusic, unlockAudio } from '../audio/sound';
+import { listen, stopVoice } from '../audio/voice';
+import { loadRecordings } from '../audio/recordings';
 import { CONFIG } from '../game/systems/config';
 
 /** Drives the simulation clock and the global keyboard / focus handling. */
 export function useGameLoop() {
   const screen = useGame((s) => s.screen);
   const paused = useGame((s) => s.paused);
+
+  useEffect(() => { void loadRecordings(); return listen(); }, []);
+  // hush on pause and on the way back to the menu
+  useEffect(() => { if (paused || screen === 'start') stopVoice(); }, [paused, screen]);
 
   useEffect(() => {
     let last = performance.now();
@@ -23,6 +29,10 @@ export function useGameLoop() {
       if (s.screen !== 'playing' || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.code === 'Escape') { s.setPaused(!s.paused); clearInput(); return; }
       if (s.paused) return;
+      if (s.briefing) {
+        if (!e.repeat && ['KeyE', 'Enter', 'Space'].includes(e.code)) { e.preventDefault(); s.begin(); }
+        return;
+      }
       if (isMoveKey(e.code)) {
         pressKey(e.code);
         // keep arrows usable for sliders and scrolling inside popups

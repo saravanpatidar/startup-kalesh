@@ -1,0 +1,232 @@
+{
+ "start": [
+  "manager",
+  "वेलकम बेटा! आज से तुम्हारी नींद कंपनी की प्रॉपर्टी है।",
+  "👔 Welcome beta! Aaj se tumhari neend company ki property hai."
+ ],
+ "win1": [
+  "you",
+  "हो गया! मुझे खुद यकीन नहीं।",
+  "🧑‍💻 Ho gaya! Mujhe khud yakeen nahi."
+ ],
+ "win2": [
+  "you",
+  "अरे वाह! मैं तो जीनियस निकला।",
+  "🧑‍💻 Arre waah! Main toh genius nikla."
+ ],
+ "win3": [
+  "manager",
+  "अच्छा काम! अब दो और करो।",
+  "👔 Accha kaam! Ab do aur karo."
+ ],
+ "win4": [
+  "you",
+  "अब तो हाइक पक्की!",
+  "🧑‍💻 Ab toh hike pakki!"
+ ],
+ "fail1": [
+  "you",
+  "अरे बाप रे! ये क्या हो गया?",
+  "🧑‍💻 Arre baap re! Yeh kya ho gaya?"
+ ],
+ "fail2": [
+  "manager",
+  "ये क्या किया तुमने? हैं?",
+  "👔 Yeh kya kiya tumne? Hain?"
+ ],
+ "fail3": [
+  "you",
+  "मेरी मशीन पे तो चल रहा था!",
+  "🧑‍💻 Meri machine pe toh chal raha tha!"
+ ],
+ "fail4": [
+  "manager",
+  "एक काम ढंग से नहीं होता!",
+  "👔 Ek kaam dhang se nahi hota!"
+ ],
+ "won": [
+  "you",
+  "बच गए रे बाबा!",
+  "🧑‍💻 Bach gaye re baba!"
+ ],
+ "lost": [
+  "manager",
+  "बस! बहुत हो गया!",
+  "👔 Bas! Bahut ho gaya!"
+ ],
+ "chai": [
+  "you",
+  "आहा! चाय! अब आई जान में जान।",
+  "☕ Aaha! Chai! Ab aayi jaan mein jaan."
+ ],
+ "idle": [
+  "manager",
+  "खाली बैठे हो? फ्री का पैसा चाहिए?",
+  "👔 Khaali baithe ho? Free ka paisa chahiye?"
+ ],
+ "victory": [
+  "you",
+  "शिफ्ट खत्म! घर जा रहा हूँ, कोई फ़ोन मत करना!",
+  "🎉 Shift khatam! Ghar ja raha hoon, koi phone mat karna!"
+ ],
+ "burnout": [
+  "you",
+  "बस! मैं गाँव जा के खेती करूँगा!",
+  "🤯 Bas! Main gaon jaake kheti karunga!"
+ ],
+ "exhausted": [
+  "you",
+  "मम्मी, पाँच मिनट और सोने दो।",
+  "😴 Mummy, paanch minute aur sone do."
+ ],
+ "ev_prodDown": [
+  "manager",
+  "सर्वर गिर गया! भागो! भागो!",
+  "🚨 Server gir gaya! Bhaago! Bhaago!"
+ ],
+ "ev_clientCall": [
+  "client",
+  "हेलो? हेलो? ये कुत्ता कौन भौंक रहा है?",
+  "📞 Hello? Hello? Yeh kutta kaun bhaunk raha hai?"
+ ],
+ "ev_mergeConflict": [
+  "you",
+  "ये कोड किसने छेड़ा मेरा?",
+  "⚔️ Yeh code kisne chheda mera?"
+ ],
+ "ev_hrEmail": [
+  "hr",
+  "प्यारे परिवार, नई पॉलिसी आई है!",
+  "📧 Pyaare parivaar, nayi policy aayi hai!"
+ ],
+ "ev_manager": [
+  "manager",
+  "बेटा, ज़रा इधर आना।",
+  "👔 Beta, zara idhar aana."
+ ],
+ "ev_lunchUpdate": [
+  "manager",
+  "खाना बाद में! पहले अपडेट दो!",
+  "🍱 Khaana baad mein! Pehle update do!"
+ ],
+ "ev_scopeChange": [
+  "client",
+  "हमें सब कुछ बदलना है। आज ही!",
+  "🔀 Humein sab kuch badalna hai. Aaj hi!"
+ ],
+ "ev_brokenCode": [
+  "you",
+  "किसने पुश किया रे ये?",
+  "🧨 Kisne push kiya re yeh?"
+ ],
+ "ev_internet": [
+  "you",
+  "वाईफ़ाई किसने निकाला?",
+  "🔌 Wi-Fi kisne nikaala?"
+ ],
+ "ev_ceoMeeting": [
+  "ceo",
+  "सब लोग मीटिंग में आओ! सिनर्जी!",
+  "👑 Sab log meeting mein aao! Synergy!"
+ ],
+ "ev_dbOutage": [
+  "manager",
+  "डेटाबेस कहाँ गया? ढूँढो!",
+  "🛢️ Database kahan gaya? Dhoondo!"
+ ],
+ "ev_saturday": [
+  "hr",
+  "शनिवार को आना है। अपनी मर्ज़ी से, ज़रूर से।",
+  "📅 Saturday ko aana hai. Apni marzi se, zaroor se."
+ ],
+ "ev_credit": [
+  "colleague",
+  "सर, ये सारा काम मैंने किया है!",
+  "🦹 Sir, yeh saara kaam maine kiya hai!"
+ ],
+ "ev_oneLine": [
+  "manager",
+  "बस एक छोटा सा चेंज है।",
+  "☝️ Bas ek chhota sa change hai."
+ ],
+ "ev_friday": [
+  "you",
+  "शुक्रवार शाम को डिप्लॉय? पागल हो क्या?",
+  "🔥 Friday shaam ko deploy? Paagal ho kya?"
+ ],
+ "ev_delivery": [
+  "delivery",
+  "भैया! आधे घंटे से नीचे खड़ा हूँ! फ़ोन क्यों नहीं उठाते?",
+  "🛵 Bhaiya! Aadhe ghante se neeche khada hoon! Phone kyun nahi uthate?"
+ ],
+ "dl2": [
+  "delivery",
+  "लिफ्ट बंद है! पाँच माले सीढ़ी चढ़ के आऊँ क्या?",
+  "🛵 Lift band hai! Paanch maale seedhi chadh ke aaun kya?"
+ ],
+ "dl3": [
+  "delivery",
+  "रेटिंग पाँच स्टार दोगे ना? वरना बिरयानी मैं खा जाऊँगा!",
+  "🛵 Five star doge na? Warna biryani main kha jaunga!"
+ ],
+ "dl_angry": [
+  "delivery",
+  "अरे! ऐसे कौन बात करता है भाई!",
+  "🛵 Arre! Aise kaun baat karta hai bhai!"
+ ],
+ "dl_happy": [
+  "delivery",
+  "थैंक यू भैया! आप तो दिल के राजा हो।",
+  "🛵 Thank you bhaiya! Aap toh dil ke raja ho."
+ ],
+ "win5": [
+  "manager",
+  "इस लड़के में दम है! सैलरी मत बढ़ाना।",
+  "👔 Is ladke mein dum hai! Salary mat badhana."
+ ],
+ "win6": [
+  "you",
+  "कोड चल गया! क्यों चला, पता नहीं।",
+  "🧑‍💻 Code chal gaya! Kyun chala, pata nahi."
+ ],
+ "fail5": [
+  "you",
+  "इंटर्न ने किया है सर, पक्का।",
+  "🧑‍💻 Intern ne kiya hai sir, pakka."
+ ],
+ "fail6": [
+  "hr",
+  "इस महीने की खुशी तुम्हारी सैलरी से काट ली गई है।",
+  "📧 Is mahine ki khushi tumhari salary se kaat li gayi hai."
+ ],
+ "banter1": [
+  "colleague",
+  "भाई, पाँच सौ रुपये उधार देगा?",
+  "🧔 Bhai, paanch sau rupaye udhaar dega?"
+ ],
+ "banter2": [
+  "manager",
+  "छुट्टी? कौन सी छुट्टी?",
+  "👔 Chhutti? Kaun si chhutti?"
+ ],
+ "banter3": [
+  "hr",
+  "आज पिज़्ज़ा पार्टी है। एक स्लाइस, दस लोग।",
+  "🍕 Aaj pizza party hai. Ek slice, das log."
+ ],
+ "banter4": [
+  "ceo",
+  "हम सब एक परिवार हैं। इसलिए ओवरटाइम फ्री है।",
+  "👑 Hum sab ek parivaar hain. Isliye overtime free hai."
+ ],
+ "banter5": [
+  "colleague",
+  "तेरा कोड देखा। रोना आ गया।",
+  "🧔 Tera code dekha. Rona aa gaya."
+ ],
+ "banter6": [
+  "you",
+  "लंच कब होगा यार? सुबह के दस बजे हैं।",
+  "🧑‍💻 Lunch kab hoga yaar? Subah ke das baje hain."
+ ]
+}

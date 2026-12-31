@@ -2,9 +2,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { currentLevel, useGame } from '../../store/gameStore';
 import { useLive } from '../../hooks/useLive';
-import { AUTHORS, BUZZWORDS, CABLES, COMMITS, FEATURES, PLAIN_WORDS, UPDATES } from '../../game/events/content';
+import { AUTHORS, BUZZWORDS, CABLES, COMMITS, DELIVERY, FEATURES, PLAIN_WORDS, UPDATES } from '../../game/events/content';
 import { pick, shuffle } from '../../utils/rng';
-import { sfx } from '../../utils/bus';
+import { sfx, voice } from '../../utils/bus';
 
 interface Props { live: boolean }
 
@@ -279,6 +279,32 @@ export function Simon({ live }: Props) {
           }}>{p}</button>
         ))}
       </div>
+    </>
+  );
+}
+
+/** Argue (politely) with the delivery guy. */
+export function Delivery({ live }: Props) {
+  const [rounds] = useState(() => DELIVERY.map((r) => ({ ...r, options: shuffle(Math.random, [r.good, ...r.bad]) })));
+  const [n, setN] = useState(0);
+  const [angry, setAngry] = useState(false);
+  const r = rounds[n];
+  // the first line is already played when the event arrives
+  useEffect(() => { if (n > 0) voice(r.clip); }, [n]);
+  return (
+    <>
+      <p className={`speech ${angry ? 'angry' : ''}`}>{angry ? '🤬 “Aise kaun baat karta hai!”' : `😤 “${r.shout}”`}</p>
+      {r.options.map((o) => (
+        <button key={o} className="btn option" data-testid={o === r.good ? 'answer' : undefined} onClick={() => {
+          if (!live) return;
+          if (o !== r.good) { setAngry(true); return voice('dl_angry'); }
+          sfx('click');
+          setAngry(false);
+          if (n + 1 === rounds.length) win();
+          else setN(n + 1);
+        }}>{o}</button>
+      ))}
+      <button className="chip" onClick={() => voice(r.clip)}>🔊 Say it again</button>
     </>
   );
 }

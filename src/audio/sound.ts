@@ -13,11 +13,18 @@ let musicTimer = 0;
 let step = 0;
 let nextNote = 0;
 
+let ducked = false;
+/** Turn the music down while someone is talking. */
+export function duckMusic(on: boolean) {
+  ducked = on;
+  applyVolume();
+}
+
 function applyVolume() {
   if (!ctx) return;
   const s = useSettings.getState();
   sfxBus.gain.value = s.muted ? 0 : s.sfxVolume;
-  musicBus.gain.value = s.muted ? 0 : s.musicVolume * 0.5;
+  musicBus.gain.value = s.muted ? 0 : s.musicVolume * (ducked ? 0.12 : 0.5);
 }
 
 /** Browsers only allow audio after a user gesture; call this from one. */
@@ -78,7 +85,8 @@ const SOUNDS: Record<Sfx, () => void> = {
   victory: () => [523, 659, 784, 1046, 784, 1046, 1318].forEach((f, i) => tone(f, i * 0.13, i === 6 ? 0.6 : 0.16, 'square', 0.14)),
   gameover: () => [440, 392, 349, 262, 196].forEach((f, i) => tone(f, i * 0.22, 0.35, 'triangle', 0.3)),
   success: () => [659, 880, 1175].forEach((f, i) => tone(f, i * 0.07, 0.14, 'triangle', 0.25)),
-  fail: () => { tone(220, 0, 0.2, 'sawtooth', 0.18, 150); tone(165, 0.18, 0.3, 'sawtooth', 0.18, 90); },
+  // sad trombone: wah, wah, waaah
+  fail: () => { tone(233, 0, 0.22, 'sawtooth', 0.16, 220); tone(208, 0.24, 0.22, 'sawtooth', 0.16, 196); tone(185, 0.48, 0.7, 'sawtooth', 0.18, 110); },
   collect: () => { tone(740, 0, 0.08, 'square', 0.12); tone(1480, 0.07, 0.14, 'square', 0.1); },
   stress: () => tone(180, 0, 0.18, 'square', 0.14, 120),
   energy: () => tone(400, 0, 0.25, 'sine', 0.2, 900),

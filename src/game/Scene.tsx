@@ -6,7 +6,7 @@ import { Office } from './environment/Office';
 import { CameraRig } from './environment/CameraRig';
 import { Player, turn } from './player/Player';
 import { Humanoid, type Pose } from './player/Humanoid';
-import { DESKS, MANAGER_HOME, OBSTACLES, STATIONS, type StationId } from './environment/layout';
+import { MANAGER_HOME, OBSTACLES, STATIONS, type StationId } from './environment/layout';
 import { findPath, type Vec2 } from './physics/collision';
 import { world } from './world';
 import { useGame, type PowerUp } from '../store/gameStore';
@@ -15,6 +15,7 @@ import { taskById } from './tasks/taskDefs';
 import { textTexture } from '../utils/textures';
 import { EVENTS } from './events/eventDefs';
 import { Lighting } from './environment/Lighting';
+import { Bubble, Life } from './Life';
 import { Particles } from './environment/Particles';
 
 const game = () => useGame.getState();
@@ -51,11 +52,15 @@ function SitAtDesk() {
   return null;
 }
 
+const ROUNDS = [MANAGER_HOME, { x: 1, z: 3.6 }, { x: 4, z: -0.3 }, { x: -2, z: -4.3 }, { x: -6, z: 0.6 }];
+const BOSS_LINES = ['Hmm… 🤨', 'Kaam chal raha hai?', 'Deadline kal hai!', 'Phone side mein rakho', 'Very good. Do more.'];
+
 function Manager() {
   const group = useRef<Group>(null);
   const bang = useRef<Group>(null);
   const path = useRef<Vec2[]>([]);
   const repath = useRef(0);
+  const patrol = useRef({ i: 0, wait: 6, walking: false });
   const tex = useMemo(() => textTexture('❗', { w: 128, h: 128, bg: '#ffd166', size: 80, round: true }), []);
 
   useFrame(({ clock }, rawDt) => {
@@ -65,7 +70,9 @@ function Manager() {
     const summoned = s.screen === 'playing' && !!s.event && !!EVENTS[s.event.id].walker;
     m.moving = false;
     if (!s.paused) {
-      const target = summoned ? world.player : MANAGER_HOME;
+      const p = patrol.current;
+      if (!summoned && !p.walking && (p.wait -= dt) <= 0) { p.i = (p.i + 1) % ROUNDS.length; p.walking = true; path.current = []; }
+      const target = summoned ? world.player : ROUNDS[p.i];
       const stopAt = summoned ? 1.4 : 0.15;
       if (Math.hypot(target.x - m.x, target.z - m.z) > stopAt) {
         repath.current -= dt;
@@ -77,13 +84,15 @@ function Manager() {
         if (next) {
           const dx = next.x - m.x, dz = next.z - m.z;
           const d = Math.hypot(dx, dz);
-          const step = (summoned ? 4.2 : 2.4) * dt;
+          const step = (summoned ? 4.2 : 1.7) * dt;
           if (d <= step) { m.x = next.x; m.z = next.z; path.current.shift(); }
           else { m.x += (dx / d) * step; m.z += (dz / d) * step; }
           if (d > 0.01) m.heading = turn(m.heading, Math.atan2(dx, dz), dt * 10);
           m.moving = true;
         }
-      } else if (summoned) {
+      } else if (!summoned) {
+        if (p.walking) { p.walking = false; p.wait = 4; }
+      } else {
         m.heading = turn(m.heading, Math.atan2(world.player.x - m.x, world.player.z - m.z), dt * 10);
       }
     }
@@ -96,6 +105,7 @@ function Manager() {
   return (
     <group ref={group} scale={1.08}>
       <Humanoid shirt="#f8f9fa" pants="#3a3a3a" hair="#555" tie glasses pose={() => (world.manager.moving ? 'walk' : game().event && EVENTS[game().event!.id].walker ? 'talk' : 'idle')} />
+      <Bubble lines={BOSS_LINES} which={() => (!world.manager.moving && game().screen === 'playing' && !game().event ? patrol.current.i : -1)} />
       <Billboard ref={bang}>
         <mesh>
           <planeGeometry args={[0.6, 0.6]} />
@@ -103,18 +113,6 @@ function Manager() {
         </mesh>
       </Billboard>
     </group>
-  );
-}
-
-function Coworkers() {
-  return (
-    <>
-      {DESKS.filter((d) => d.coworker).map((d) => (
-        <group key={`${d.x},${d.z}`} position={[d.x, 0, d.z + 0.85]} rotation-y={Math.PI}>
-          <Humanoid shirt={d.coworker!} skin={d.z > 0 ? '#a86f4a' : '#d9a27c'} pose={() => (game().event && EVENTS[game().event!.id].effect === 'alarm' ? 'frustrated' : 'type')} />
-        </group>
-      ))}
-    </>
   );
 }
 
@@ -266,7 +264,7 @@ export function Scene() {
       <PerformanceMonitor onDecline={() => setDpr(1)} />
       <Lighting shadows={shadows} />
       <Office />
-      <Coworkers />
+      <Life />
       <SitAtDesk />
       <Player frozen={frozen} mood={playerMood} />
       <Manager />

@@ -2,7 +2,13 @@
 const tap = async (page, id) => { await page.locator(`[data-testid="${id}"]:visible`).first().click({ timeout: 1500, force: true }); };
 const press = (page, selector) => page.evaluate((s) => document.querySelector(s)?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })), selector);
 
+export async function begin(page) {
+  const ready = page.locator('[data-testid="begin"]:visible');
+  if (await ready.count()) await ready.click();
+}
+
 export async function solveTask(page) {
+  await begin(page);
   const modal = page.locator('[data-testid="task-modal"]');
   const id = await modal.getAttribute('data-task');
   const open = async () => (await modal.count()) > 0 && (await modal.isVisible());
@@ -49,6 +55,7 @@ export async function solveTask(page) {
 }
 
 export async function solveEvent(page) {
+  await begin(page);
   const modal = page.locator('[data-testid="event-modal"]');
   const id = await modal.getAttribute('data-event');
   const open = async () => (await modal.count()) > 0;
@@ -71,7 +78,8 @@ export async function solveEvent(page) {
     await page.locator('[data-testid="on"]:not([disabled])').waitFor({ timeout: 10000 });
     await page.mouse.up();
     await tap(page, 'on');
-  } else if (id === 'lunchUpdate') await until(() => tap(page, 'answer'));
+  } else if (id === 'delivery') await until(() => tap(page, 'answer'));
+  else if (id === 'lunchUpdate') await until(() => tap(page, 'answer'));
   else if (id === 'scopeChange') {
     for (const f of await page.locator('[data-testid="feature"][data-must="false"][data-on="true"]').elementHandles()) await f.click();
     await tap(page, 'commit');

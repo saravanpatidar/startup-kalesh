@@ -54,8 +54,15 @@ export function Hud() {
   }
   const coarse = matchMedia('(pointer: coarse)').matches;
 
+  // one plain sentence saying what to do right now
+  const act = coarse ? 'tap ✋' : 'press E';
+  const nextTask = s.queue[0] && taskById(s.queue[0].defId);
+  const todo = prompt && s.near ? `${act[0].toUpperCase()}${act.slice(1)} now: ${prompt}`
+    : nextTask ? `Follow the yellow arrow to ${STATIONS[nextTask.station].label}, then ${act}`
+      : 'Nothing to do. Breathe. A new task is coming.';
+
   return (
-    <div className="hud">
+    <div className={`hud ${s.difficulty === 'easy' ? 'simple' : ''}`}>
       {def && def.effect !== 'none' && <div className={`fx ${def.effect}`} />}
       {s.headphonesLeft > 0 && <div className="chill" />}
 
@@ -71,9 +78,9 @@ export function Hud() {
 
       <div className="stats">
         <div><span>Score</span><b data-testid="score">{s.score}</b></div>
-        <div><span>Salary</span><b>₹{s.salary.toLocaleString('en-IN')}</b></div>
-        <div><span>✅ Tasks</span><b>{s.tasksDone}</b></div>
-        <div title={`${s.openBugs} unresolved`}><span>🐞 Bugs</span><b>{s.bugsCreated}{s.openBugs > 0 && <small> ({s.openBugs} open)</small>}</b></div>
+        <div className="extra"><span>Salary</span><b>₹{s.salary.toLocaleString('en-IN')}</b></div>
+        <div className="extra"><span>✅ Tasks</span><b>{s.tasksDone}</b></div>
+        <div className="extra" title={`${s.openBugs} unresolved`}><span>🐞 Bugs</span><b>{s.bugsCreated}{s.openBugs > 0 && <small> ({s.openBugs} open)</small>}</b></div>
         <div className="run" data-testid="run"><span>{who.icon} {s.daily ? '📆 Daily' : DIFFICULTIES[s.difficulty].name}</span></div>
         {s.daily && <div className="goal">🎯 {goalById(s.daily.goal).text}</div>}
       </div>
@@ -109,7 +116,9 @@ export function Hud() {
         </div>
       )}
 
-      {s.say && <div className="say" data-testid="say">{who.icon} “{s.say.text}”</div>}
+      {!s.active && !ev && <div className="todo" data-testid="todo">👉 {todo}</div>}
+
+      {s.say && !ev && !s.active && <div className="say" data-testid="say">{who.icon} “{s.say.text}”</div>}
 
       <div className="toasts">{s.toasts.map((t) => <div key={t.uid} className={t.tone}>{t.text}</div>)}</div>
 

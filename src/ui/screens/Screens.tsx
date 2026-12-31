@@ -1,3 +1,6 @@
+import type { ShiftStats } from '../../game/systems/scoring';
+import { rupees, salarySlip, type Row } from '../../utils/slip';
+import { VoiceStudio } from './VoiceStudio';
 import { useEffect, useState } from 'react';
 import { useGame } from '../../store/gameStore';
 import { useSettings } from '../../store/settingsStore';
@@ -14,12 +17,12 @@ import { sfx } from '../../utils/bus';
 
 function play() {
   unlockAudio();
-  const { difficulty, character } = useSettings.getState();
-  useGame.getState().start({ difficulty, character });
+  const { difficulty, character, briefings } = useSettings.getState();
+  useGame.getState().start({ difficulty, character, briefings });
 }
 function playDaily() {
   unlockAudio();
-  useGame.getState().start({ daily: true });
+  useGame.getState().start({ daily: true, briefings: useSettings.getState().briefings });
 }
 function again() {
   unlockAudio();
@@ -31,18 +34,14 @@ function HowTo({ onBack }: { onBack: () => void }) {
   return (
     <div className="panel wide">
       <h2>How to Play</h2>
-      <p>You are a new <b>Junior Developer</b>. Survive one 2-minute shift.</p>
+      <p>You work at a startup. Sorry.</p>
       <ul>
-        <li><b>Move:</b> WASD / arrows, or the on-screen joystick. Drag the office to rotate the camera, scroll or pinch to zoom.</li>
-        <li><b>Work:</b> follow the yellow arrow to a glowing station and press <b>E</b> (or tap ✋). Each task is its own mini-game.</li>
-        <li><b>Chaos:</b> Production Down, Client Calls, Merge Conflicts, HR Emails and your Manager. Handle them fast.</li>
-        <li><b>⚡ Energy</b> hits 0 and you pass out. <b>🔥 Stress</b> hits 100 and you burn out.</li>
-        <li><b>☕ Coffee</b> +20 energy. <b>📚 StackOverflow</b> (Q) solves a bug task or closes an open bug. <b>🎧 Headphones</b> soften chaos.</li>
-        <li>Open 🐞 bugs add stress every second. The last 30 seconds are overtime.</li>
-        <li><b>F</b> uses your character’s ability.</li>
-        <li><b>Combo:</b> clean tasks and events in a row score more; a mistake resets it. Finishing fast adds a bonus.</li>
-        <li><b>Esc</b> pauses.</li>
+        <li>🚶 <b>Walk</b> where the yellow arrow points (WASD or joystick).</li>
+        <li>👉 <b>Press E</b> (or ✋) and do the silly task.</li>
+        <li>🔥 Don’t let <b>Stress</b> fill up.</li>
+        <li>🚨 When chaos pops up, deal with it. It waits while you read.</li>
       </ul>
+      <p>That’s all for Chill. Harder modes add ⚡ energy (drink ☕), <b>F</b> character power and <b>Q</b> StackOverflow. <b>Esc</b> pauses.</p>
       <button className="btn big" onClick={click(onBack)}>Got it</button>
     </div>
   );
@@ -53,6 +52,8 @@ function SettingsPanel({ onBack }: { onBack: () => void }) {
   return (
     <div className="panel">
       <h2>Settings</h2>
+      <label className="toggle">Funny voices<input type="checkbox" checked={s.voices} onChange={(e) => s.update({ voices: e.target.checked })} /></label>
+      <label className="toggle">Explain tasks first<input type="checkbox" checked={s.briefings} onChange={(e) => s.update({ briefings: e.target.checked })} /></label>
       <label className="toggle">Sound<input type="checkbox" checked={!s.muted} onChange={(e) => s.update({ muted: !e.target.checked })} /></label>
       <label className="slider">Effects volume<input type="range" min={0} max={1} step={0.05} value={s.sfxVolume} onChange={(e) => s.update({ sfxVolume: +e.target.value })} onPointerUp={() => { unlockAudio(); sfx('success'); }} /></label>
       <label className="slider">Music volume<input type="range" min={0} max={1} step={0.05} value={s.musicVolume} onChange={(e) => s.update({ musicVolume: +e.target.value })} /></label>
@@ -129,7 +130,7 @@ function Daily({ onBack }: { onBack: () => void }) {
   );
 }
 
-type View = 'menu' | 'how' | 'settings' | 'characters' | 'achievements' | 'daily';
+type View = 'menu' | 'how' | 'settings' | 'characters' | 'achievements' | 'daily' | 'voices';
 
 export function StartScreen() {
   const [view, setView] = useState<View>('menu');
@@ -143,6 +144,7 @@ export function StartScreen() {
       {view === 'characters' && <CharacterSelect onBack={back} />}
       {view === 'achievements' && <Achievements onBack={back} />}
       {view === 'daily' && <Daily onBack={back} />}
+      {view === 'voices' && <VoiceStudio onBack={back} />}
       {view === 'menu' && (
         <div className="menu">
           <h1><span>STARTUP</span><span>KALESH</span></h1>
@@ -162,6 +164,7 @@ export function StartScreen() {
             <button className="btn" data-testid="achievements" onClick={click(() => setView('achievements'))}>🏆 Achievements</button>
           </div>
           <div className="row">
+            <button className="btn" data-testid="voices" onClick={click(() => setView('voices'))}>🎙️ Your voices</button>
             <button className="btn" onClick={click(() => setView('how'))}>How to Play</button>
             <button className="btn" onClick={click(() => setView('settings'))}>Settings</button>
             <button className="btn" data-testid="mute-toggle" onClick={click(() => update({ muted: !muted }))}>{muted ? '🔇 Sound off' : '🔊 Sound on'}</button>
@@ -223,6 +226,33 @@ function Rain({ won }: { won: boolean }) {
 // a result is saved once, even if React mounts the screen twice
 const saved = new WeakMap<object, Record_>();
 
+function Slip({ r }: { r: ShiftStats }) {
+  const slip = salarySlip(r);
+  const rows = (title: string, list: Row[], sign: string) => (
+    <>
+      <tr><th colSpan={2}>{title}</th></tr>
+      {list.map(([label, n]) => <tr key={label}><td>{label}</td><td>{sign}{rupees(n)}</td></tr>)}
+    </>
+  );
+  return (
+    <div className="slip" data-testid="slip">
+      <h3>🧾 SALARY SLIP</h3>
+      <small>Kalesh Technologies Pvt. Ltd. · “We are a family”</small>
+      <p>Designation: <b>{slip.designation}</b></p>
+      <p>✅ {r.tasksDone} tasks · 🐞 {r.bugsCreated} bugs · 🚨 {r.eventsWon}/{r.eventsWon + r.eventsLost} chaos · 🔥 {r.stress}% stress{r.daily ? ` · Daily goal ${r.goalMet ? '✅' : '❌'}` : ''}</p>
+      <table>
+        <tbody>
+          {rows('Earnings', slip.earnings, '')}
+          {rows('Deductions', slip.deductions, '−')}
+          <tr className="net"><td>NET PAY</td><td data-testid="net-pay">{rupees(slip.net)}</td></tr>
+        </tbody>
+      </table>
+      <p className="remark">Boss remark: “{slip.remark}”</p>
+      <em className={r.outcome === 'victory' ? 'ok' : 'no'}>{slip.stamp}</em>
+    </div>
+  );
+}
+
 export function ResultsScreen() {
   const r = useGame((s) => s.result)!;
   const seed = useGame((s) => s.seed);
@@ -241,18 +271,8 @@ export function ResultsScreen() {
         <h2 className={won ? 'win' : 'lose'}>{won ? 'YOU SURVIVED THE SHIFT!' : r.outcome === 'burnout' ? 'BURNOUT!' : 'OUT OF ENERGY!'}</h2>
         <p className="message">{resultMessage(r, Math.abs(seed))}</p>
         <p className="sendoff">{CHARACTERS[r.character].icon} “{sendOff(r)}”</p>
-        <div className="title-card">🎖️ {performanceTitle(r)}</div>
-        <dl>
-          <dt>Tasks completed</dt><dd>{r.tasksDone}</dd>
-          <dt>Bugs created</dt><dd>{r.bugsCreated}</dd>
-          <dt>Stress level</dt><dd>{r.stress}%</dd>
-          <dt>Energy remaining</dt><dd>{r.energy}%</dd>
-          <dt>Chaos handled</dt><dd>{r.eventsWon}/{r.eventsWon + r.eventsLost}</dd>
-          <dt>Best combo</dt><dd>×{r.maxCombo}</dd>
-          <dt>Salary</dt><dd>₹{r.salary.toLocaleString('en-IN')}</dd>
-          {r.daily && <><dt>Daily goal</dt><dd>{r.goalMet ? '✅ met' : '❌ missed'}</dd></>}
-          <dt className="final">Final score</dt><dd className="final" data-testid="final-score" data-score={r.score}><CountUp to={r.score} /></dd>
-        </dl>
+        <Slip r={r} />
+        <p className="final-line">Final score <b data-testid="final-score" data-score={r.score}><CountUp to={r.score} /></b></p>
         <p className="best">{record.isNew ? '🏆 New personal best!' : `🏆 ${r.daily ? 'Today’s' : DIFFICULTIES[r.difficulty].name} best: ${bestFor(bestKey(r))}`}</p>
         {earned.length > 0 && <div className="badges" data-testid="unlocked"><b>Unlocked</b>{earned.map((b) => <span key={b}>{b}</span>)}</div>}
         <button className="btn play" data-testid="again" onClick={again}>↻ Play Again</button>

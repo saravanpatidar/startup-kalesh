@@ -64,3 +64,10 @@ export const CABLES = [
   { name: 'LAN', color: '#4cc9f0' }, { name: 'HDMI', color: '#ff4d6d' }, { name: 'POWER', color: '#ffd166' },
   { name: 'USB', color: '#80ed99' }, { name: 'FIBRE', color: '#c77dff' },
 ];
+
+/** Each round: the clip he shouts, a subtitle, the reply that calms him and two that do not. */
+export const DELIVERY = [
+  { clip: 'ev_delivery', shout: 'Aadhe ghante se neeche khada hoon!', good: '“Sorry bhaiya, 2 minute, aa raha hoon 🙏”', bad: ['“Toh khade raho.”', '“Kaunsa order? Main toh diet pe hoon.”'] },
+  { clip: 'dl2', shout: 'Lift band hai! Paanch maale!', good: '“Main neeche aata hoon, aap ruko.”', bad: ['“Seedhi se health banegi.”', '“Drone se bhej do.”'] },
+  { clip: 'dl3', shout: 'Five star doge na? Warna biryani meri!', good: '“Five star pakka, aur thanda paani bhi!”', bad: ['“Pehle biryani, phir sochenge.”', '“Do star. Raita kahan hai?”'] },
+];

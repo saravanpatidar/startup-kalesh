@@ -10,7 +10,7 @@
     "standalone": "node scripts/standalone.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "node tests/features.mjs && node tests/mobile.mjs && node tests/playthrough.mjs"
+    "test:e2e": "node tests/features.mjs && node tests/mobile.mjs && node tests/playthrough.mjs && node tests/studio.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

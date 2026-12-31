@@ -11,13 +11,13 @@ const btn = (name) => page.getByRole('button', { name });
 await page.waitForSelector('[data-testid="play"]');
 await page.waitForTimeout(2500);
 await page.screenshot({ path: 'tests/shots/01-start.png' });
-await btn('How to Play').click(); check(await page.getByText('Survive one 2-minute shift').isVisible(), 'how to play'); await btn('Got it').click();
+await btn('How to Play').click(); check(await page.getByText('You work at a startup').isVisible(), 'how to play'); await btn('Got it').click();
 await btn('Settings').click(); await page.getByLabel('Screen shake').uncheck(); await page.getByLabel('Screen shake').check(); await btn('Back').click();
 check(true, 'settings open and close');
 await page.locator('[data-testid="mute-toggle"]').click(); check(await page.getByText('Sound off').isVisible(), 'sound toggle'); await page.locator('[data-testid="mute-toggle"]').click();
 
 // difficulty, roster, daily, achievements
-check((await page.locator('[data-testid="diff-normal"]').getAttribute('aria-pressed')) === 'true', 'Normal is the default');
+check((await page.locator('[data-testid="diff-easy"]').getAttribute('aria-pressed')) === 'true', 'Chill is the default');
 await page.locator('[data-testid="pick-character"]').click();
 for (const id of ['frontend', 'backend', 'pm', 'intern', 'qa', 'junior']) {
   await page.locator(`[data-testid="char-${id}"]`).click();
@@ -52,7 +52,7 @@ const t0 = await state('(s) => s.elapsed'); await page.waitForTimeout(700);
 check((await page.locator('[data-testid="pause-menu"]').isVisible()) && (await state('(s) => s.elapsed')) === t0, 'Esc pauses the clock');
 await page.keyboard.press('Escape'); check(!(await state('(s) => s.paused')), 'Esc resumes');
 
-const calm = { event: null, nextEventIn: 999, nextTaskIn: 999, stress: 10, energy: 100, powerups: [], nextPowerIn: 999 };
+const calm = { briefings: false, briefing: false, event: null, nextEventIn: 999, nextTaskIn: 999, stress: 10, energy: 100, powerups: [], nextPowerIn: 999 };
 for (const difficulty of ['easy', 'normal', 'nightmare']) {
   for (const id of ['login', 'review', 'standup', 'deploy', 'css', 'jira', 'client', 'db', 'timesheet']) {
     const done = await state('(s) => s.tasksDone');
@@ -70,7 +70,7 @@ for (const difficulty of ['easy', 'normal', 'nightmare']) {
 
 let n = 100;
 for (const difficulty of ['normal', 'nightmare']) {
-  for (const id of ['clientCall', 'mergeConflict', 'hrEmail', 'manager', 'prodDown', 'lunchUpdate', 'scopeChange', 'brokenCode', 'internet', 'ceoMeeting', 'dbOutage', 'saturday', 'credit', 'oneLine', 'friday']) {
+  for (const id of ['delivery', 'clientCall', 'mergeConflict', 'hrEmail', 'manager', 'prodDown', 'lunchUpdate', 'scopeChange', 'brokenCode', 'internet', 'ceoMeeting', 'dbOutage', 'saturday', 'credit', 'oneLine', 'friday']) {
     const won = await state('(s) => s.eventsWon');
     await set({ ...calm, difficulty, active: null, event: { uid: n++, id, phase: 'popup', timeLeft: 90, timeMax: 90, variant: 1 } });
     await page.waitForSelector('[data-testid="event-modal"]');
@@ -120,6 +120,19 @@ await set({ ...calm, active: null, character: 'backend', abilityCooldown: 0, eve
 await page.locator('[data-testid="popup-ability"]').click();
 check((await state('(s) => s.event')) === null, 'Rollback is clickable inside a server emergency');
 await set({ ...calm, character: 'junior' });
+
+// read-first card: everything waits until the player is ready
+await set({ ...calm, briefings: true, explained: [], queue: [{ uid: 9200, defId: 'login', patience: 99, patienceMax: 99 }], active: null });
+await state('(s) => s.openTask(9200)');
+const held = await state('(s) => [s.elapsed, s.active.timeLeft].join()');
+await page.waitForTimeout(1500);
+await page.screenshot({ path: 'tests/shots/briefing.png' });
+check((await page.locator('[data-testid="briefing"]').isVisible()) && (await state('(s) => [s.elapsed, s.active.timeLeft].join()')) === held, 'timers wait while instructions are showing');
+await page.keyboard.press('Enter');
+await page.waitForTimeout(400);
+check((await state('(s) => !s.briefing')) && (await page.locator('[data-testid="lit"]').count()) === 1, 'Enter starts the task');
+await set({ ...calm, active: null });
+check((await page.locator('[data-testid="todo"]').innerText()).match(/yellow arrow|now:/) !== null, 'HUD says what to do next');
 
 // wrong merge choice creates bugs
 const bugs = await state('(s) => s.bugsCreated');

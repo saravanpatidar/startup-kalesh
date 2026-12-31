@@ -5,14 +5,14 @@ import { DIFFICULTIES, type DifficultyId, type Level } from '../game/systems/dif
 import { modifierById, randomModifier, taskDeck } from '../game/systems/modifiers';
 import { dailyChallenge, goalById } from '../game/systems/daily';
 import { taskById, type TaskDef } from '../game/tasks/taskDefs';
-import { EVENTS, EVENT_IDS, eventSeconds, type EventId } from '../game/events/eventDefs';
+import { EVENTS, EVENT_IDS, PUZZLE_EVENTS, eventSeconds, type EventId } from '../game/events/eventDefs';
 import { MANAGER_LINES, MERGE_CONFLICTS } from '../game/events/content';
 import { CHARACTERS, type CharacterId } from '../game/player/characters';
 import { POWERUP_SPOTS, STATIONS, type StationId } from '../game/environment/layout';
 import { world, resetWorld } from '../game/world';
 import { finalScore, type ShiftStats } from '../game/systems/scoring';
 import { makeRng, pick, shuffle, type Rng } from '../utils/rng';
-import { sfx } from '../utils/bus';
+import { sfx, voice } from '../utils/bus';
 
 export type PowerType = 'coffee' | 'stack' | 'headphones';
 export interface QueuedTask { uid: number; defId: string; patience: number; patienceMax: number }
@@ -23,11 +23,18 @@ export interface PowerUp { uid: number; type: PowerType; x: number; z: number; t
 export interface Reaction { pose: 'celebrate' | 'frustrated' | 'drink'; ttl: number }
 export interface Burst { uid: number; kind: 'good' | 'bad' }
 
-export interface StartOptions { seed?: number; difficulty?: DifficultyId; character?: CharacterId; modifier?: string; daily?: boolean }
+export interface StartOptions { seed?: number; difficulty?: DifficultyId; character?: CharacterId; modifier?: string; daily?: boolean; briefings?: boolean }
 
 export interface GameState {
   screen: 'start' | 'playing' | 'results';
   paused: boolean;
+  /** Show instructions, with everything frozen, the first time each task or event appears. */
+  briefings: boolean;
+  briefing: boolean;
+  /** Task and event ids already explained this shift. */
+  explained: string[];
+  /** Free seconds spent without starting a task. */
+  idleFor: number;
   difficulty: DifficultyId;
   character: CharacterId;
   modifier: string;
@@ -83,6 +90,7 @@ export interface GameState {
   tick: (dt: number) => void;
   interact: () => void;
   openTask: (uid: number) => void;
+  begin: () => void;
   closeTask: () => void;
   completeTask: () => void;
   mistake: () => void;
@@ -101,7 +109,7 @@ let uid = 1;
 const clamp = (v: number) => Math.max(0, Math.min(100, v));
 
 const fresh = () => ({
-  paused: false, elapsed: 0, energy: 100, stress: 0, salary: CONFIG.startSalary as number, score: 0, combo: 0, maxCombo: 0,
+  paused: false, briefing: false, explained: [] as string[], idleFor: 0, elapsed: 0, energy: 100, stress: 0, salary: CONFIG.startSalary as number, score: 0, combo: 0, maxCombo: 0,
   tasksDone: 0, tasksFailed: 0, bugsCreated: 0, openBugs: 0, bugsResolved: 0,
   eventsWon: 0, eventsLost: 0, coffees: 0, meetings: 0, prodFixed: 0, abilitiesUsed: 0, abilityCooldown: 0,
   queue: [] as QueuedTask[], deck: [] as string[], active: null, event: null, nextEventIn: 10,
@@ -111,7 +119,7 @@ const fresh = () => ({
 });
 
 const toast = (s: { toasts: Toast[] }, text: string, tone: Toast['tone'] = 'info'): Toast[] =>
-  [...s.toasts, { uid: uid++, text, tone, ttl: 3 }].slice(-3);
+  [...s.toasts, { uid: uid++, text, tone, ttl: 3 }].slice(-2);
 
 const line = (text: string) => ({ text, ttl: 2.8 });
 const burst = (kind: Burst['kind']): Burst => ({ uid: uid++, kind });
@@ -136,7 +144,8 @@ let lastOptions: StartOptions = {};
 export const useGame = create<GameState>()((set, get) => {
   const endShift = (outcome: ShiftStats['outcome']) => {
     sfx(outcome === 'victory' ? 'victory' : 'gameover');
-    set({ outcome, outroLeft: 3, active: null, event: null, reaction: null, say: null, paused: false, toasts: [] });
+    voice(outcome);
+    set({ briefing: false, outcome, outroLeft: 3, active: null, event: null, reaction: null, say: null, paused: false, toasts: [] });
   };
 
   const checkDeath = () => {
@@ -160,9 +169,13 @@ export const useGame = create<GameState>()((set, get) => {
     return { ...base, score: finalScore(base) };
   };
 
+  /** True if this id still needs explaining. */
+  const needsBriefing = (id: string) => get().briefings && !get().explained.includes(id);
+
   return {
     ...fresh(),
     screen: 'start',
+    briefings: false,
     difficulty: 'normal',
     character: 'junior',
     modifier: 'regular',
@@ -178,7 +191,7 @@ export const useGame = create<GameState>()((set, get) => {
       taskRng = makeRng(seed);
       eventRng = makeRng(seed ^ 0x5f3759df);
       luckRng = makeRng(seed ^ 0x2545f491);
-      const modifier = day?.modifier ?? options.modifier ?? randomModifier(taskRng).id;
+      const modifier = day?.modifier ?? options.modifier ?? (difficulty === 'easy' ? 'regular' : randomModifier(taskRng).id);
       const d = DIFFICULTIES[difficulty];
       resetWorld();
       // open with a gentle desk task, whatever the theme
@@ -186,13 +199,14 @@ export const useGame = create<GameState>()((set, get) => {
       const first = { uid: uid++, defId: firstId, patience: d.taskPatience[0], patienceMax: d.taskPatience[0] };
       const mod = modifierById(modifier);
       set({
-        ...fresh(), screen: 'playing', seed, difficulty, character, modifier,
+        ...fresh(), screen: 'playing', briefings: options.briefings ?? false, seed, difficulty, character, modifier,
         daily: day && { key: day.key, goal: day.goal },
         queue: [first], deck: taskDeck(taskRng, mod).filter((id) => id !== firstId), nextEventIn: d.firstEventAt,
         say: line(CHARACTERS[character].lines.start),
         toasts: [{ uid: uid++, text: day ? `📆 Goal: ${goalById(day.goal).text}` : `🗓️ ${mod.name}: ${mod.blurb}`, tone: 'info', ttl: 4.5 }],
       });
       sfx('notify');
+      voice('start');
     },
 
     restart: () => get().start({ ...lastOptions, seed: undefined }),
@@ -206,7 +220,8 @@ export const useGame = create<GameState>()((set, get) => {
 
     tick: (dt) => {
       const s = get();
-      if (s.screen !== 'playing' || s.paused) return;
+      // nothing moves while the player is reading instructions
+      if (s.screen !== 'playing' || s.paused || s.briefing) return;
 
       if (s.outcome) {
         const outroLeft = s.outroLeft - dt;
@@ -229,11 +244,21 @@ export const useGame = create<GameState>()((set, get) => {
       const drain = ramp(CONFIG.energyDrainPerSec, d) + (s.active ? CONFIG.energyDrainWorking : 0);
       const energy = s.energy - drain * diff.energyDrain * who.energyMultiplier * dt;
 
+      // the manager notices someone who never picks up work
+      const idleFor = s.active || s.event ? s.idleFor : s.idleFor + dt;
+      if (idleFor > CONFIG.idleSeconds) stress += CONFIG.idleStressPerSec * stressMult * dt;
       let toasts = s.toasts.map((t) => ({ ...t, ttl: t.ttl - dt })).filter((t) => t.ttl > 0);
       if (overtime && s.elapsed <= CONFIG.shiftSeconds - CONFIG.overtimeSeconds) {
         toasts = [...toasts, { uid: uid++, text: '🌙 OVERTIME! Stress is rising faster.', tone: 'bad', ttl: 3 }];
         sfx('notify');
       }
+      if (s.idleFor <= CONFIG.idleSeconds && idleFor > CONFIG.idleSeconds) {
+        toasts = [...toasts, { uid: uid++, text: '👔 Manager noticed you are doing nothing. Pick up a task!', tone: 'bad', ttl: 4 }];
+        sfx('notify');
+        voice('idle');
+      }
+      // office gossip in quiet moments, about every 17 seconds
+      if (!s.active && !s.event && Math.floor(elapsed / 17) > Math.floor(s.elapsed / 17)) voice('banter');
       let say = s.say && { ...s.say, ttl: s.say.ttl - dt };
       if (say && say.ttl <= 0) say = null;
       if (s.energy >= 25 && energy < 25) say = line(who.lines.tired);
@@ -241,7 +266,8 @@ export const useGame = create<GameState>()((set, get) => {
       // ── task queue ──
       let { nextTaskIn, tasksFailed, score, combo, deck } = s;
       const covered = s.event?.phase === 'popup';
-      let queue = s.queue.map((q) => (s.active?.uid === q.uid || covered ? q : { ...q, patience: q.patience - dt }));
+      const busy = diff.oneAtATime && (!!s.active || !!s.event);
+      let queue = s.queue.map((q) => (s.active?.uid === q.uid || covered || busy ? q : { ...q, patience: q.patience - dt }));
       const expired = queue.filter((q) => q.patience <= 0);
       if (expired.length) {
         queue = queue.filter((q) => q.patience > 0);
@@ -254,8 +280,8 @@ export const useGame = create<GameState>()((set, get) => {
           sfx('fail');
         }
       }
-      nextTaskIn -= dt;
-      if (queue.length === 0) nextTaskIn = Math.min(nextTaskIn, 1.5);
+      if (!busy) nextTaskIn -= dt;
+      if (queue.length === 0 && !busy) nextTaskIn = Math.min(nextTaskIn, 1.5);
       if (nextTaskIn <= 0 && queue.length < diff.maxQueue) {
         const next = draw(deck, queue, s.modifier, ramp(diff.taskPatience, d));
         deck = next.deck;
@@ -289,13 +315,16 @@ export const useGame = create<GameState>()((set, get) => {
           }
         } else eventTimedOut = event.timeLeft <= 0;
       } else {
+        // the countdown always runs; a due event just waits for you to put the task down
         nextEventIn -= dt;
         const remaining = CONFIG.shiftSeconds - elapsed;
-        if (nextEventIn <= 0) {
+        if (nextEventIn <= 0 && !(diff.oneAtATime && s.active)) {
           // refill only when every event has had its turn, so none repeats early
           if (!eventBag.length) {
-            eventBag = shuffle(eventRng, EVENT_IDS);
+            eventBag = shuffle(eventRng, diff.level === 0 ? EVENT_IDS.filter((e) => !PUZZLE_EVENTS.includes(e)) : EVENT_IDS);
             if (eventBag[0] === eventsSeen[eventsSeen.length - 1]) eventBag.push(eventBag.shift()!);
+            // Chill shifts open with the delivery guy
+            if (diff.level === 0 && !eventsSeen.length) eventBag = ['delivery', ...eventBag.filter((e) => e !== 'delivery')];
           }
           const id = eventBag[0];
           const def = EVENTS[id];
@@ -310,7 +339,7 @@ export const useGame = create<GameState>()((set, get) => {
             event = { uid: uid++, id, phase: def.station || def.walker ? 'alert' : 'popup', timeLeft: t, timeMax: t, variant: Math.floor(eventRng() * variants) };
             stress += diff.eventArriveStress * who.stressMultiplier * (s.headphonesLeft > 0 ? CONFIG.headphonesFactor : 1);
             sfx(def.effect === 'alarm' || def.effect === 'dark' ? 'alarm' : id === 'clientCall' ? 'ring' : id === 'internet' ? 'glitch' : 'notify');
-            say = line(pick(luckRng, who.lines.chaos));
+            voice(`ev_${id}`);
             // you cannot keep coding while you are needed elsewhere
             if (def.station) active = null;
           }
@@ -322,7 +351,7 @@ export const useGame = create<GameState>()((set, get) => {
       let bonusEnergy = 0;
       let powerups = s.powerups.map((p) => ({ ...p, ttl: p.ttl - dt })).filter((p) => p.ttl > 0);
       headphonesLeft = Math.max(0, headphonesLeft - dt);
-      nextPowerIn -= dt;
+      if (diff.level > 0) nextPowerIn -= dt; // Chill has no pickups to learn
       if (nextPowerIn <= 0) {
         const free = POWERUP_SPOTS.filter((sp) => !powerups.some((p) => p.x === sp.x && p.z === sp.z) && Math.hypot(sp.x - world.player.x, sp.z - world.player.z) > 3);
         if (free.length && powerups.length < 3) {
@@ -359,15 +388,18 @@ export const useGame = create<GameState>()((set, get) => {
         if (dist < best) { best = dist; near = st.id; }
       }
 
+      const opened = event?.phase === 'popup' && s.event?.phase !== 'popup';
       set({
+        ...(opened && needsBriefing(event!.id) && { briefing: true }),
         elapsed: Math.min(elapsed, CONFIG.shiftSeconds),
         stress: clamp(stress),
         energy: clamp(energy + bonusEnergy),
         queue, deck, active, event, nextEventIn, eventBag, eventsSeen, nextTaskIn, tasksFailed, score, combo,
         powerups, nextPowerIn, stackCharges, headphonesLeft, coffees, near, reaction, say,
+        idleFor,
         coffeeCooldown: Math.max(0, s.coffeeCooldown - dt),
         abilityCooldown: Math.max(0, s.abilityCooldown - dt),
-        toasts: toasts.slice(-3),
+        toasts: toasts.slice(-2),
       });
 
       if (timedOut) get().failTask('Time’s up!');
@@ -378,10 +410,10 @@ export const useGame = create<GameState>()((set, get) => {
 
     interact: () => {
       const s = get();
-      if (s.screen !== 'playing' || s.paused || s.outcome || s.active || s.event?.phase === 'popup' || !s.near) return;
+      if (s.screen !== 'playing' || s.paused || s.outcome || s.briefing || s.active || s.event?.phase === 'popup' || !s.near) return;
       if (s.event && EVENTS[s.event.id].station === s.near) {
         sfx('click');
-        set({ event: { ...s.event, phase: 'popup' } });
+        set({ event: { ...s.event, phase: 'popup' }, briefing: needsBriefing(s.event.id) });
         return;
       }
       if (s.near === 'coffee') {
@@ -390,6 +422,7 @@ export const useGame = create<GameState>()((set, get) => {
           return;
         }
         sfx('coffee');
+        voice('chai');
         const cooldown = DIFFICULTIES[s.difficulty].coffeeCooldown * (modifierById(s.modifier).coffeeCooldown ?? 1);
         set({
           energy: clamp(s.energy + CONFIG.coffeeEnergy), coffees: s.coffees + 1, coffeeCooldown: cooldown,
@@ -409,10 +442,20 @@ export const useGame = create<GameState>()((set, get) => {
       if (!q || s.active) return;
       const time = taskSeconds(taskById(q.defId), s.difficulty, s.character);
       sfx('click');
-      set({ active: { uid: id, timeLeft: time, timeMax: time, attempt: uid++ }, reaction: null });
+      set({ active: { uid: id, timeLeft: time, timeMax: time, attempt: uid++ }, idleFor: 0, reaction: null, briefing: needsBriefing(q.defId) });
     },
 
-    closeTask: () => set({ active: null }),
+    begin: () => {
+      const s = get();
+      if (!s.briefing || s.paused) return;
+      const id = s.event?.phase === 'popup' ? s.event.id : s.queue.find((t) => t.uid === s.active?.uid)?.defId;
+      sfx('click');
+      set({ briefing: false, explained: id ? [...s.explained, id] : s.explained });
+    },
+
+    closeTask: () => {
+      set({ active: null, briefing: false });
+    },
 
     completeTask: () => {
       const s = get();
@@ -431,6 +474,7 @@ export const useGame = create<GameState>()((set, get) => {
         + fixed * CONFIG.score.bug;
       const pay = Math.round(def.reward * (mod.reward ?? 1) * (mod.salary ?? 1));
       sfx('success');
+      voice('win');
       set({
         active: null,
         queue: s.queue.filter((t) => t.uid !== q.uid),
@@ -447,7 +491,7 @@ export const useGame = create<GameState>()((set, get) => {
         reaction: { pose: 'celebrate', ttl: 1.3 },
         burst: burst('good'),
         say: luckRng() < 0.4 ? line(pick(luckRng, who.lines.success)) : s.say,
-        toasts: toast(s, hiddenBug ? `✅ ${def.name} done… but a 🐞 slipped in` : `✅ ${def.name} +${points}${combo > 1 ? `  (combo ×${combo})` : ''}`, hiddenBug ? 'info' : 'good'),
+        toasts: toast(s, hiddenBug ? `✅ ${def.win} (…but a 🐞 sneaked in)` : `✅ ${def.win} +${points}`, hiddenBug ? 'info' : 'good'),
       });
       checkDeath();
     },
@@ -468,6 +512,7 @@ export const useGame = create<GameState>()((set, get) => {
       const diff = DIFFICULTIES[s.difficulty];
       const cssCurse = s.character === 'frontend' && def.category === 'css' ? 6 : 0;
       sfx('fail');
+      voice('fail');
       set({
         active: null,
         queue: s.queue.filter((t) => t.uid !== q.uid),
@@ -481,7 +526,7 @@ export const useGame = create<GameState>()((set, get) => {
         reaction: { pose: 'frustrated', ttl: 1.5 },
         burst: burst('bad'),
         say: line(pick(luckRng, who.lines.fail)),
-        toasts: toast(s, `❌ ${reason} ${def.name} +1 🐞`, 'bad'),
+        toasts: toast(s, `❌ ${reason} ${def.lose}`, 'bad'),
       });
       checkDeath();
     },
@@ -520,6 +565,8 @@ export const useGame = create<GameState>()((set, get) => {
 
       const combo = success ? s.combo + 1 : 0;
       sfx(success ? 'success' : 'fail');
+      if (ev.id !== 'delivery') voice(success ? 'won' : 'lost');
+      else voice(success ? 'dl_happy' : 'dl_angry');
       set({
         event: null,
         nextEventIn: ramp(diff.eventCooldown, Math.min(1, s.elapsed / CONFIG.shiftSeconds)) + eventRng() * 2,
@@ -539,7 +586,7 @@ export const useGame = create<GameState>()((set, get) => {
 
     useStack: () => {
       const s = get();
-      if (s.screen !== 'playing' || s.paused || s.outcome || s.stackCharges < 1) return;
+      if (s.screen !== 'playing' || s.paused || s.outcome || s.briefing || s.stackCharges < 1) return;
       const q = s.queue.find((t) => t.uid === s.active?.uid);
       if (q && taskById(q.defId).isBug && s.event?.phase !== 'popup') {
         set({ stackCharges: s.stackCharges - 1 });
@@ -557,7 +604,7 @@ export const useGame = create<GameState>()((set, get) => {
 
     useAbility: () => {
       const s = get();
-      if (s.screen !== 'playing' || s.paused || s.outcome || s.abilityCooldown > 0) return;
+      if (s.screen !== 'playing' || s.paused || s.outcome || s.briefing || s.abilityCooldown > 0) return;
       const who = CHARACTERS[s.character];
       const covered = s.event?.phase === 'popup';
       const q = s.queue.find((t) => t.uid === s.active?.uid);

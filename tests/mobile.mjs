@@ -31,9 +31,10 @@ for (const [name, viewport] of [['portrait', { width: 390, height: 844 }], ['lan
   await page.locator('[data-testid="char-intern"]').tap();
   await page.screenshot({ path: `tests/shots/m-${name}-roster.png` });
   await page.locator('[data-testid="char-done"]').tap();
+  await page.locator('[data-testid="diff-normal"]').tap(); // Chill hides the power and energy
   await page.locator('[data-testid="play"]').tap();
   await page.waitForTimeout(1200);
-  await set({ nextEventIn: 999, nextPowerIn: 999 });
+  await set({ nextEventIn: 999, nextPowerIn: 999, briefings: false, briefing: false });
   check(await page.locator('[data-testid="joystick"]').isVisible(), 'joystick shown');
   for (const sel of ['[data-testid="joystick"]', '[data-testid="interact"]', '[data-testid="pause"]', '[data-testid="timer"]', '[data-testid="stress"]', '[data-testid="tasks"]'])
     check(await onScreen(sel), `${sel} on screen`);
@@ -83,7 +84,7 @@ for (const [name, viewport] of [['portrait', { width: 390, height: 844 }], ['lan
     if (name !== 'small' && ['jira', 'timesheet'].includes(id)) await page.screenshot({ path: `tests/shots/m-${name}-${id}.png` });
     check(await reachable('[data-testid="task-modal"]'), `${id}: every button reachable`);
   }
-  for (const id of ['clientCall', 'mergeConflict', 'hrEmail', 'manager', 'prodDown', 'lunchUpdate', 'scopeChange', 'brokenCode', 'internet', 'ceoMeeting', 'dbOutage', 'saturday', 'credit', 'oneLine', 'friday']) {
+  for (const id of ['delivery', 'clientCall', 'mergeConflict', 'hrEmail', 'manager', 'prodDown', 'lunchUpdate', 'scopeChange', 'brokenCode', 'internet', 'ceoMeeting', 'dbOutage', 'saturday', 'credit', 'oneLine', 'friday']) {
     await set({ active: null, difficulty: 'nightmare', event: { uid: ++uid, id, phase: 'popup', timeLeft: 99, timeMax: 99, variant: 0 } });
     await page.waitForTimeout(350);
     if (name !== 'small' && ['hrEmail', 'brokenCode', 'saturday'].includes(id)) await page.screenshot({ path: `tests/shots/m-${name}-${id}.png` });

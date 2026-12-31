@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { currentLevel, useGame } from '../../store/gameStore';
-import { Bingo, Bisect, Cables, Dodge, Meter, Scope, Sentence, Simon, Switches, Whack } from './eventGames';
+import { Delivery, Bingo, Bisect, Cables, Dodge, Meter, Scope, Sentence, Simon, Switches, Whack } from './eventGames';
 import { useLive } from '../../hooks/useLive';
 import { taskById } from '../../game/tasks/taskDefs';
 import { EVENTS, type EventId } from '../../game/events/eventDefs';
@@ -17,6 +17,17 @@ const Timer = ({ left, max }: { left: number; max: number }) => (
   </div>
 );
 
+/** Read first, play second: the whole game is frozen while this is showing. */
+function Briefing({ how }: { how: string }) {
+  return (
+    <div className="briefing" data-testid="briefing">
+      <p>{how}</p>
+      <p className="hint">⏸ Take your time. The timer has not started.</p>
+      <button className="btn big" data-testid="begin" onClick={() => useGame.getState().begin()}>▶ I’m ready</button>
+    </div>
+  );
+}
+
 /** Ability and StackOverflow inside the popup: the HUD buttons are behind it. */
 function Tools({ inTask }: { inTask: boolean }) {
   const character = useGame((s) => s.character);
@@ -28,6 +39,7 @@ function Tools({ inTask }: { inTask: boolean }) {
   const ability = inTask ? true : character === 'backend' && serverEvent;
   const stack = inTask && charges > 0;
   if (!ability && !stack) return null;
+  if (useGame.getState().difficulty === 'easy') return null;
   return (
     <div className="tools">
       {ability && (
@@ -43,6 +55,7 @@ function Tools({ inTask }: { inTask: boolean }) {
 function TaskModal({ covered }: { covered: boolean }) {
   const active = useGame((s) => s.active);
   const paused = useGame((s) => s.paused);
+  const briefing = useGame((s) => s.briefing);
   const defId = useGame((s) => s.queue.find((q) => q.uid === s.active?.uid)?.defId);
   if (!active || !defId) return null;
   const def = taskById(defId);
@@ -52,10 +65,14 @@ function TaskModal({ covered }: { covered: boolean }) {
       <div className="modal" data-testid="task-modal" data-task={def.id}>
         <button className="close" aria-label="Step away from task" onClick={() => useGame.getState().closeTask()}>✕</button>
         <h2>{def.name}</h2>
-        <p className="how">{def.how}</p>
-        <Timer left={active.timeLeft} max={active.timeMax} />
-        <Game key={active.attempt} live={!paused && !covered} />
-        <Tools inTask />
+        {briefing && !covered ? <Briefing how={def.how} /> : (
+          <>
+            <p className="how">{def.how}</p>
+            <Timer left={active.timeLeft} max={active.timeMax} />
+            <Game key={active.attempt} live={!paused && !covered} />
+            <Tools inTask />
+          </>
+        )}
       </div>
     </div>
   );
@@ -161,7 +178,7 @@ function Restart({ live }: { live: boolean }) {
 
 type EventProps = { live: boolean; variant: number };
 const BODIES: Record<EventId, (p: EventProps) => React.JSX.Element> = {
-  prodDown: Restart, clientCall: ClientCall, mergeConflict: Merge, hrEmail: HrEmail, manager: ManagerTalk,
+  delivery: Delivery, prodDown: Restart, clientCall: ClientCall, mergeConflict: Merge, hrEmail: HrEmail, manager: ManagerTalk,
   lunchUpdate: Sentence, scopeChange: Scope, brokenCode: Bisect, internet: Cables, ceoMeeting: Bingo,
   dbOutage: Switches, saturday: Dodge, credit: Meter, oneLine: Whack, friday: Simon,
 };
@@ -169,6 +186,7 @@ const BODIES: Record<EventId, (p: EventProps) => React.JSX.Element> = {
 function EventModal() {
   const event = useGame((s) => s.event);
   const paused = useGame((s) => s.paused);
+  const briefing = useGame((s) => s.briefing);
   if (!event || event.phase !== 'popup') return null;
   const def = EVENTS[event.id];
   const Body = BODIES[event.id];
@@ -176,10 +194,14 @@ function EventModal() {
     <div className="modal-wrap">
       <div className={`modal event ${def.effect}`} data-testid="event-modal" data-event={event.id}>
         <h2>{def.icon} {def.title}</h2>
-        <p className="how">{def.how}</p>
-        <Timer left={event.timeLeft} max={event.timeMax} />
-        <Body key={event.uid} live={!paused} variant={event.variant} />
-        <Tools inTask={false} />
+        {briefing ? <Briefing how={`${def.blurb} ${def.how}`} /> : (
+          <>
+            <p className="how">{def.how}</p>
+            <Timer left={event.timeLeft} max={event.timeMax} />
+            <Body key={event.uid} live={!paused} variant={event.variant} />
+            <Tools inTask={false} />
+          </>
+        )}
       </div>
     </div>
   );

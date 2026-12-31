@@ -4,7 +4,7 @@ import { start } from './browser.mjs';
 import { solveEvent, solveTask } from './solvers.mjs';
 
 const { page, errors, close } = await start();
-const difficulty = process.env.DIFFICULTY || 'normal';
+const difficulty = process.env.DIFFICULTY || 'easy';
 await page.locator(`[data-testid="diff-${difficulty}"]`).click();
 await page.locator('[data-testid="play"]').click();
 // report any chaos event the player loses, and where they were at the time

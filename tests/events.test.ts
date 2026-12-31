@@ -33,7 +33,7 @@ function approach(id: EventId) {
 }
 
 describe('chaos events', () => {
-  it('there are fifteen: the original five and ten new ones', () => expect(EVENT_IDS.length).toBe(15));
+  it('there are sixteen: the original five, ten more and the delivery guy', () => expect(EVENT_IDS.length).toBe(16));
 
   it.each(EVENT_IDS)('%s can be won', (id) => {
     summon(id); approach(id);
@@ -69,11 +69,11 @@ describe('chaos events', () => {
     const seen = new Set<EventId>();
     const orders = new Set<string>();
     for (let seed = 1; seed <= 40; seed++) {
-      const s = simulate({ seed, difficulty: 'easy' }, SKILLS.expert);
+      const s = simulate({ seed, difficulty: 'normal' }, SKILLS.expert);
       s.eventsSeen.forEach((e) => seen.add(e));
       orders.add(s.eventsSeen.join());
     }
-    expect(seen.size).toBe(15);
+    expect(seen.size).toBe(16);
     expect(orders.size).toBeGreaterThan(35);
   });
 

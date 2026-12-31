@@ -1,5 +1,7 @@
 import { Scene } from './game/Scene';
 import { useGame } from './store/gameStore';
+import { Stamp } from './ui/Stamp';
+import { useCaption } from './audio/voice';
 import { useGameLoop } from './hooks/useGameLoop';
 import { Hud } from './ui/hud/Hud';
 import { Joystick } from './ui/hud/Joystick';
@@ -12,6 +14,7 @@ export function App() {
   const paused = useGame((s) => s.paused);
   const ending = useGame((s) => s.outcome);
   const busy = useGame((s) => !!s.active || s.event?.phase === 'popup');
+  const caption = useCaption((s) => s.text);
   return (
     <div className="app">
       <Scene />
@@ -28,6 +31,8 @@ export function App() {
         <div className="banner">{ending === 'victory' ? '🎉 SHIFT OVER!' : ending === 'burnout' ? '🤯 BURNOUT!' : '😴 Zzz…'}</div>
       )}
       {screen === 'results' && <ResultsScreen />}
+      <Stamp />
+      {caption && <div className="caption" data-testid="caption">{caption}</div>}
     </div>
   );
 }

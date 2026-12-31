@@ -33,7 +33,7 @@ const Lives = ({ m }: { m: ReturnType<typeof useMistakes> }) => (
 const SNIPPET = ['if (user', '?.token) {', ' await', ' login(user);', '} else {', ' toast("oops");', '}', ' // ship it'];
 
 function Sequence({ live }: Props) {
-  const [keys] = useState(() => Array.from({ length: [6, 9, 13][currentLevel()] }, () => Math.floor(Math.random() * 4)));
+  const [keys] = useState(() => Array.from({ length: [4, 9, 13][currentLevel()] }, () => Math.floor(Math.random() * 4)));
   const [i, setI] = useState(0);
   const m = useMistakes();
   const press = (k: number) => {
@@ -258,7 +258,7 @@ function makeTable(size: number) {
 function FindRow({ live }: Props) {
   const [tables] = useState(() => {
     const level = currentLevel();
-    return Array.from({ length: [2, 3, 4][level] }, () => makeTable([9, 12, 15][level]));
+    return Array.from({ length: [1, 3, 4][level] }, () => makeTable([9, 12, 15][level]));
   });
   const [r, setR] = useState(0);
   const m = useMistakes();
@@ -286,7 +286,8 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
 
 function Timesheet({ live }: Props) {
   const [hours, setHours] = useState(() => DAYS.map(() => 6 + Math.floor(Math.random() * 3)));
-  const [target] = useState(() => [42, 45, 44 + Math.floor(Math.random() * 5)][currentLevel()]);
+  // Chill mode: just three taps away from the answer
+  const [target] = useState(() => [hours.reduce((a, b) => a + b, 0) + 3, 45, 44 + Math.floor(Math.random() * 5)][currentLevel()]);
   const m = useMistakes();
   const total = hours.reduce((a, b) => a + b, 0);
   const change = (i: number, by: number) => {

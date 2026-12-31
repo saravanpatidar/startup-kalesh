@@ -25,9 +25,9 @@ describe('difficulty', () => {
     const night = { expert: wins('nightmare', 'expert'), average: wins('nightmare', 'average') };
     expect(easy).toBeGreaterThan(54);
     expect(normal.expert).toBeGreaterThan(45);
-    expect(normal.average).toBeGreaterThan(24);
-    expect(normal.average).toBeLessThan(50);
-    expect(normal.weak).toBeLessThan(24);
+    expect(normal.average).toBeGreaterThan(40);
+    expect(normal.average).toBeLessThan(58);
+    expect(normal.weak).toBeLessThan(42);
     expect(night.expert).toBeGreaterThan(12);
     expect(night.expert).toBeLessThan(42);
     expect(night.average).toBeLessThan(15);

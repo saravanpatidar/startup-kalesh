@@ -15,6 +15,10 @@ export const CONFIG = {
   taskFailStress: 6,
   eventWinRelief: 3,
 
+  /** Free time without starting a task before the manager notices. */
+  idleSeconds: 25,
+  idleStressPerSec: 1.1,
+
   headphonesSeconds: 18,
   headphonesFactor: 0.4,
   headphonesReliefPerSec: 0.4,

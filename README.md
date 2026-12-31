@@ -76,7 +76,7 @@ scripts/standalone.mjs
 ## Tests
 
 ```bash
-npm test              # 71 rule, balance, character, event and progression tests
+npm test              # 86 rule, balance, character, event and progression tests
 npm run test:e2e      # browser tests; needs Google Chrome, takes about 6 minutes
 DIFFICULTY=nightmare node tests/playthrough.mjs   # one real-input shift
 ```
